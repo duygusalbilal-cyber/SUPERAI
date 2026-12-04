@@ -327,15 +327,60 @@ canvas.cv{width:100%;max-width:100%;border-radius:16px;border:1px solid var(--li
 .orb:after{content:"";position:absolute;inset:-18%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--a1) 45%,transparent),transparent 65%);animation:glow 2.4s ease-in-out infinite;z-index:0}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes glow{50%{opacity:.45;transform:scale(.92)}}
-.splash{position:fixed;inset:0;z-index:500;background:radial-gradient(ellipse at 50% 40%,#1a0f3a,#05040b 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;transition:opacity .6s var(--ease),transform .6s var(--ease);padding:20px}
-.splash.out{opacity:0;transform:scale(1.06);pointer-events:none}
-.splash .orb{width:min(46vw,210px);height:min(46vw,210px);animation:rise .9s var(--ease) both}
-@keyframes rise{from{opacity:0;transform:scale(.7) translateY(20px)}}
-.splash .wm{font-size:34px;animation:rise .9s .15s var(--ease) both}
-.splash .tag2{color:#a9a3cf;font-size:13px;letter-spacing:3px;text-transform:uppercase;margin-top:-18px;animation:rise .9s .25s var(--ease) both}
-.sbar{width:min(62vw,240px);height:4px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden;animation:rise .9s .3s var(--ease) both}
-.sbar i{display:block;height:100%;width:0;transition:width .45s var(--ease)!important;background:linear-gradient(90deg,var(--gold2),var(--gold),#fff3c4);box-shadow:0 0 12px var(--gold);transition:width .35s var(--ease)}
-.splash .st{font-size:12px;color:#7d77a6;min-height:16px}
+.splash{position:fixed;inset:0;z-index:500;background:radial-gradient(ellipse at 50% 42%,#1d0f42 0%,#0a0618 45%,#030208 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:20px;overflow:hidden;transition:opacity .7s ease .15s;cursor:pointer;-webkit-user-select:none;user-select:none}
+.splash.out{opacity:0;pointer-events:none}
+#warp{position:absolute;inset:0;width:100%;height:100%}
+.sp-neb{position:absolute;width:140vmax;height:140vmax;left:50%;top:45%;transform:translate(-50%,-50%);background:conic-gradient(from 0deg,transparent,rgba(168,85,247,.16),transparent 30%,rgba(59,130,246,.14),transparent 60%,rgba(34,211,238,.1),transparent);border-radius:50%;filter:blur(40px);animation:spin 26s linear infinite;opacity:0;animation-name:spin,fadeIn;animation-duration:26s,1.6s;animation-iteration-count:infinite,1;animation-fill-mode:none,forwards}
+@keyframes fadeIn{to{opacity:1}}
+.sp-stage{--S:min(72vw,320px,40vh);flex:none;position:relative;width:var(--S);height:var(--S);display:grid;place-items:center;z-index:1}
+.sp-burst{position:absolute;inset:0}
+.sp-burst i{position:absolute;inset:18%;border-radius:50%;border:2px solid rgba(168,85,247,.8);box-shadow:0 0 30px rgba(168,85,247,.6),inset 0 0 30px rgba(59,130,246,.4);opacity:0;animation:burst 1.6s cubic-bezier(.2,.7,.3,1) forwards}
+.sp-burst i:nth-child(2){animation-delay:.18s;border-color:rgba(34,211,238,.7)}
+.sp-burst i:nth-child(3){animation-delay:.36s;border-color:rgba(245,192,74,.7)}
+@keyframes burst{0%{opacity:0;transform:scale(.2)}15%{opacity:1}100%{opacity:0;transform:scale(1.9)}}
+.sp-glow{position:absolute;inset:8%;border-radius:50%;background:radial-gradient(circle,rgba(168,85,247,.55),rgba(59,130,246,.25) 45%,transparent 70%);filter:blur(10px);opacity:0;animation:fadeIn .8s .25s forwards,breathe 2.6s 1s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.12);opacity:.7}}
+.sp-rings{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.sp-rings ellipse{fill:none;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:820;stroke-dashoffset:820;animation:draw 1.4s .45s cubic-bezier(.4,0,.2,1) forwards;filter:drop-shadow(0 0 6px currentColor)}
+.sp-rings .r1{stroke:url(#spg1);color:#a855f7}
+.sp-rings .r2{stroke:url(#spg2);color:#22d3ee;animation-delay:.65s}
+.sp-rings g{transform-origin:150px 150px}
+.sp-rings g.ga{animation:spin 9s linear infinite}
+.sp-rings g.gb{animation:spin 13s linear infinite reverse}
+@keyframes draw{to{stroke-dashoffset:0}}
+.sp-orbit{position:absolute;inset:-4%;border-radius:50%;animation:spin 16s linear infinite}
+.sp-orbit b{position:absolute;left:50%;top:50%;width:13%;height:13%;margin:-6.5% 0 0 -6.5%;transform:rotate(var(--a)) translateY(calc(var(--S) * -.52)) rotate(calc(-1 * var(--a)))}
+.sp-orbit b span{display:grid;place-items:center;width:100%;height:100%;border-radius:30%;color:#fff;box-shadow:0 0 14px -2px currentColor,0 0 0 1px rgba(255,255,255,.18) inset;opacity:0;scale:0;animation:spin 16s linear infinite reverse,pop2 .5s calc(1s + var(--d)) cubic-bezier(.3,1.6,.5,1) forwards}
+.sp-orbit b svg{width:56%;height:56%;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@keyframes pop2{to{opacity:1;scale:1}}
+.sp-logo{position:absolute;inset:18%;border-radius:50%;opacity:0;transform:scale(.2) rotate(-25deg);filter:blur(14px) brightness(2);animation:logoIn 1.1s .2s cubic-bezier(.2,1.25,.35,1) forwards,float 4s 1.4s ease-in-out infinite;overflow:hidden;box-shadow:0 0 50px -6px rgba(168,85,247,.9),0 0 120px -20px rgba(59,130,246,.9)}
+.sp-logo img{width:100%;height:100%;display:block;border-radius:50%}
+.sp-logo:after{content:"";position:absolute;inset:-20%;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.75) 48%,rgba(255,240,200,.35) 52%,transparent 62%);transform:translateX(-120%);animation:shine 1.2s 1.1s ease-in-out forwards,shine 1.2s 3.2s ease-in-out}
+@keyframes logoIn{60%{opacity:1;transform:scale(1.08) rotate(3deg);filter:blur(0) brightness(1.3)}100%{opacity:1;transform:scale(1) rotate(0);filter:none}}
+@keyframes float{50%{transform:translateY(-6px)}}
+@keyframes shine{to{transform:translateX(120%)}}
+.sp-spark{position:absolute;width:10px;height:10px;top:12%;left:30%;z-index:2;opacity:0;animation:spark 1.4s 1.3s ease-out forwards}
+.sp-spark:before,.sp-spark:after{content:"";position:absolute;inset:0;background:radial-gradient(circle,#fff,#f5c04a 40%,transparent 70%);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
+.sp-spark:after{transform:rotate(45deg) scale(.6)}
+@keyframes spark{30%{opacity:1;transform:scale(3) rotate(90deg)}100%{opacity:0;transform:scale(.5) rotate(180deg)}}
+.sp-wm{position:relative;z-index:1;font-size:clamp(30px,9vw,44px);font-weight:900;letter-spacing:1px;perspective:400px;display:flex;gap:.02em}
+.sp-wm span{display:inline-block;background:linear-gradient(180deg,#fff,#d6d0f2 55%,#9d95c4);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:0;transform:translateY(26px) rotateX(-90deg);animation:letter .6s calc(1.05s + var(--i) * 70ms) cubic-bezier(.2,1.4,.4,1) forwards}
+.sp-wm span.ai{background-image:linear-gradient(135deg,#d8b4fe,#8b5cf6 55%,#3b82f6)}
+.sp-wm span.sp{width:.3em}
+@keyframes letter{to{opacity:1;transform:none}}
+.splash .tag2{position:relative;z-index:1;color:#b9b2e0;font-size:12.5px;letter-spacing:4px;text-transform:uppercase;margin-top:-12px;opacity:0;animation:fadeUp .8s 1.75s forwards}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.sbar{position:relative;z-index:1;width:min(62vw,240px);height:4px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden;opacity:0;animation:fadeUp .6s .6s forwards}
+.sbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c98a1b,#f5c04a,#fff3c4);box-shadow:0 0 12px #f5c04a;transition:width .5s cubic-bezier(.2,.8,.2,1)!important;position:relative}
+.sbar i:after{content:"";position:absolute;right:0;top:-3px;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 12px 4px #f5c04a}
+.splash .st{position:relative;z-index:1;font-size:12px;color:#8f88bb;min-height:16px;margin-top:-8px;opacity:0;animation:fadeUp .6s .7s forwards}
+.sp-skip{position:absolute;bottom:calc(22px + var(--sab));left:0;right:0;text-align:center;font-size:11.5px;color:#6b6496;letter-spacing:1px;opacity:0;animation:fadeUp .6s 2s forwards;z-index:1}
+.sp-flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.95),rgba(168,85,247,.6) 30%,transparent 65%);opacity:0;pointer-events:none;z-index:3}
+.splash.out .sp-flash{animation:flash .7s ease-out}
+.splash.out .sp-stage{transform:scale(1.7);opacity:0;transition:transform .7s cubic-bezier(.6,0,.4,1),opacity .6s .1s}
+.splash.out .sp-wm,.splash.out .tag2,.splash.out .sbar,.splash.out .st,.splash.out .sp-skip{opacity:0!important;transition:opacity .3s}
+@keyframes flash{30%{opacity:.9}100%{opacity:0}}
+.splash.quick *{animation-duration:.01s!important;animation-delay:0s!important}
 .loader{display:flex;flex-direction:column;align-items:center;gap:12px;padding:40px 0;color:var(--tx3);font-size:13px}
 .loader .orb{width:64px;height:64px}
 .crown{color:var(--gold)}
@@ -348,12 +393,27 @@ canvas.cv{width:100%;max-width:100%;border-radius:16px;border:1px solid var(--li
 </head>
 <body>
 <div class="splash" id="splash">
-  <div class="stars"></div>
-  <div class="orb"><img src="icons/logo.webp" alt="SÜPER Aİ"></div>
-  <div class="wm">SÜPER <em>Aİ</em></div>
+  <canvas id="warp"></canvas>
+  <div class="sp-neb"></div>
+  <div class="sp-stage">
+    <div class="sp-glow"></div>
+    <div class="sp-burst"><i></i><i></i><i></i></div>
+    <svg class="sp-rings" viewBox="0 0 300 300" aria-hidden="true">
+      <defs><linearGradient id="spg1" x1="0" x2="1"><stop offset="0" stop-color="#a855f7" stop-opacity="0"/><stop offset=".5" stop-color="#c084fc"/><stop offset="1" stop-color="#3b82f6"/></linearGradient>
+      <linearGradient id="spg2" x1="1" x2="0"><stop offset="0" stop-color="#22d3ee" stop-opacity="0"/><stop offset=".6" stop-color="#22d3ee"/><stop offset="1" stop-color="#f5c04a"/></linearGradient></defs>
+      <g class="ga"><ellipse class="r1" cx="150" cy="150" rx="140" ry="52" transform="rotate(-22 150 150)"/></g>
+      <g class="gb"><ellipse class="r2" cx="150" cy="150" rx="128" ry="44" transform="rotate(28 150 150)"/></g>
+    </svg>
+    <div class="sp-orbit" id="sporbit"></div>
+    <div class="sp-logo"><img src="icons/logo.webp" alt="SÜPER Aİ"></div>
+    <div class="sp-spark"></div>
+  </div>
+  <div class="sp-wm" aria-label="SÜPER Aİ"><span style="--i:0">S</span><span style="--i:1">Ü</span><span style="--i:2">P</span><span style="--i:3">E</span><span style="--i:4">R</span><span class="sp" style="--i:5"></span><span class="ai" style="--i:6">A</span><span class="ai" style="--i:7">İ</span></div>
   <div class="tag2">Dijital yaşamın tek merkezi</div>
   <div class="sbar"><i id="sbar"></i></div>
   <div class="st" id="stxt">Yükleniyor…</div>
+  <div class="sp-skip">Geçmek için dokun</div>
+  <div class="sp-flash"></div>
 </div>
 <div class="bgfx"><i></i><i></i><i></i></div>
 <div class="app" id="app"></div>
@@ -362,7 +422,7 @@ canvas.cv{width:100%;max-width:100%;border-radius:16px;border:1px solid var(--li
 <script>
 'use strict';
 /* ================= SÜPER Aİ · Çekirdek ================= */
-const VERSION = '1.0.1';
+const VERSION = '1.1.0';
 
 /* ---------- İkonlar ---------- */
 const IC = {
@@ -2404,33 +2464,64 @@ feat('hobby', 'hb-ai', 'Usta & Hobi Danışmanı', 'Araba arızası, tamir, alet
   prompt: v => `Konu: ${v.topic}. Soru: ${v.q}\nOlası nedenleri olasılık sırasıyla, kendin kontrol edebileceğin adımları, gereken alet ve tahmini maliyeti açıkla. Güvenlik uyarılarını belirt ve hangi durumda mutlaka ustaya/servise gidilmesi gerektiğini söyle.`, system: 'Sen deneyimli ve güvenliğe önem veren bir usta ve hobi danışmanısın. Türkçe, pratik ve dürüst yanıt ver.', btn: 'Danış'}, {ai: true, icon: 'wrench'});
 
 /* ================= Başlatma ================= */
+/* Açılış animasyonu: yıldız akışı + yörüngede modül ikonları */
+const Intro = {
+  raf: 0,
+  start(sp) {
+    const orb = $('#sporbit'); const pick = ['ai', 'games', 'fun', 'shop', 'fin', 'pc', 'kids', 'style'];
+    if (orb) orb.innerHTML = pick.map((id, i) => { const m = MOD[id]; return `<b style="--a:${i * 45}deg"><span style="--d:${i * 90}ms;background:linear-gradient(135deg,${m.c[0]},${m.c[1]});color:${m.c[0]}"><svg viewBox="0 0 24 24">${IC[m.i]}</svg></span></b>`; }).join('');
+    const cv = $('#warp'); if (!cv) return; const x = cv.getContext('2d'); const dpr = Math.min(2, devicePixelRatio || 1);
+    const size = () => { cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; }; size(); addEventListener('resize', size);
+    const N = innerWidth < 600 ? 160 : 260; const st = Array.from({length: N}, () => ({x: (Math.random() - .5) * 2, y: (Math.random() - .5) * 2, z: Math.random(), c: Math.random()}));
+    const t0 = performance.now();
+    const loop = now => {
+      const t = (now - t0) / 1000; const sp = t < .2 ? t * 5 * 0.045 : t < 1.3 ? 0.045 * Math.max(.06, 1 - (t - .2) / 1.1) + .002 : .0025; // önce hızlı warp, sonra yavaş süzülme
+      const W = cv.width, H = cv.height, cx = W / 2, cy = H * .44, sc = Math.max(W, H) * .6;
+      x.fillStyle = t < 1.3 ? 'rgba(3,2,8,.28)' : 'rgba(3,2,8,.6)'; x.fillRect(0, 0, W, H);
+      for (const s of st) {
+        const pz = s.z; s.z -= sp; if (s.z <= .02) { s.x = (Math.random() - .5) * 2; s.y = (Math.random() - .5) * 2; s.z = 1; continue; }
+        const X = cx + s.x / s.z * sc * .25, Y = cy + s.y / s.z * sc * .25, PX = cx + s.x / pz * sc * .25, PY = cy + s.y / pz * sc * .25;
+        const a = Math.min(1, (1 - s.z) * 1.4); x.strokeStyle = s.c < .15 ? `rgba(245,192,74,${a})` : s.c < .5 ? `rgba(196,170,255,${a})` : `rgba(150,200,255,${a})`;
+        x.lineWidth = Math.max(.6, (1 - s.z) * 2.6) * dpr; x.beginPath(); x.moveTo(PX, PY); x.lineTo(X, Y); x.stroke();
+      }
+      this.raf = requestAnimationFrame(loop);
+    };
+    this.raf = requestAnimationFrame(loop);
+    this.stop = () => { cancelAnimationFrame(this.raf); removeEventListener('resize', size); };
+  },
+  stop() {}
+};
+
 (async function boot() {
   const sp = $('#splash'), bar = $('#sbar'), stx = $('#stxt');
+  const reduce = localStorage.getItem('sa-reduce') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const showSplash = localStorage.getItem('sa-splash') !== '0' && !sessionStorage.getItem('sa-booted');
-  const prog = (p, t) => { if (bar) bar.style.width = p + '%'; if (stx) stx.textContent = t; };
+  const prog = (p, t) => { if (bar) bar.style.width = p + '%'; if (stx && t) stx.textContent = t; };
   const t0 = Date.now();
+  if (showSplash && !reduce) Intro.start(sp); else if (sp) sp.classList.add('quick');
   try {
-    prog(15, 'Veri deposu açılıyor…');
+    prog(12, 'Veri deposu açılıyor…');
     await Store.init();
-    prog(45, `${MODULES.length} modül yükleniyor…`);
+    prog(40, `${MODULES.length} modül yükleniyor…`);
     document.documentElement.dataset.accent = localStorage.getItem('sa-accent') || 'super';
     if (localStorage.getItem('sa-reduce') === '1') document.body.classList.add('reduce');
     shell(); setTheme(localStorage.getItem('sa-theme') || 'dark');
-    prog(75, `${FEATURES.length} özellik hazırlanıyor…`);
     window.addEventListener('hashchange', router);
     router();
-    prog(90, 'Ana ekran hazırlanıyor…');
   } catch (e) {
     console.warn(e);
     if (stx) stx.textContent = 'Başlatma hatası: ' + e.message;
     return;
   }
-  const hide = () => { if (!sp) return; sp.classList.add('out'); setTimeout(() => sp.remove(), 650); };
-  if (showSplash) {
+  let gone = false;
+  const hide = () => { if (gone || !sp) return; gone = true; sp.classList.add('out'); setTimeout(() => { Intro.stop(); sp.remove(); }, 850); };
+  if (showSplash && !reduce) {
     const name = Store.get('profile', {}).name;
-    const wait = Math.max(0, 1100 - (Date.now() - t0));
-    setTimeout(() => { prog(100, name ? `Hoş geldin, ${name} 👑` : 'Hoş geldin 👑'); setTimeout(hide, 600); }, wait);
-  } else hide();
+    const steps = [[650, 62, `${FEATURES.length} özellik hazırlanıyor…`], [1350, 84, 'Yapay zekâ çekirdeği başlatılıyor…'], [2050, 100, name ? `Hoş geldin, ${name} 👑` : 'Hoş geldin 👑']];
+    steps.forEach(([at, p, txt]) => setTimeout(() => !gone && prog(p, txt), Math.max(0, at - (Date.now() - t0))));
+    setTimeout(hide, Math.max(0, 2900 - (Date.now() - t0)));
+    sp.addEventListener('click', hide);
+  } else { prog(100); hide(); }
   sessionStorage.setItem('sa-booted', '1');
   if (Lock.on()) await Lock.show();
 
