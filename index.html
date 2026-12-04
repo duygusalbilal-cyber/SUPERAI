@@ -164,9 +164,10 @@ textarea.inp{min-height:110px;resize:vertical;line-height:1.5}
 .sw i:after{content:"";position:absolute;left:3px;top:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:.25s var(--ease)}
 .sw input:checked+i{background:var(--grad)}
 .sw input:checked+i:after{transform:translateX(19px)}
-.opt{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.opt{display:flex;align-items:center;gap:10px 12px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .opt:last-child{border-bottom:0}
-.opt .grow{flex:1;min-width:0}
+.opt .grow{flex:1;min-width:140px}
+.secret{-webkit-text-security:disc;text-security:disc;font-family:ui-monospace,monospace;letter-spacing:1px}
 .opt small{display:block;color:var(--tx3);font-size:12.5px}
 .result{margin-top:16px;padding:16px;border-radius:14px;background:color-mix(in srgb,var(--a1) 9%,var(--panel));border:1px solid color-mix(in srgb,var(--a1) 25%,transparent)}
 .big{font-size:30px;font-weight:800;letter-spacing:-.6px}
@@ -309,6 +310,8 @@ canvas.cv{width:100%;max-width:100%;border-radius:16px;border:1px solid var(--li
   .phead .mi{width:46px;height:46px}
   .cal div{min-height:44px}
   .tools select.inp{flex:1 1 40%}
+  .opt .seg{width:100%;flex-wrap:nowrap}
+  .opt .seg button{flex:1;padding:7px 4px;white-space:nowrap}
 }
 
 /* ===== SÜPER Aİ marka kimliği ===== */
@@ -331,7 +334,7 @@ canvas.cv{width:100%;max-width:100%;border-radius:16px;border:1px solid var(--li
 .splash .wm{font-size:34px;animation:rise .9s .15s var(--ease) both}
 .splash .tag2{color:#a9a3cf;font-size:13px;letter-spacing:3px;text-transform:uppercase;margin-top:-18px;animation:rise .9s .25s var(--ease) both}
 .sbar{width:min(62vw,240px);height:4px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden;animation:rise .9s .3s var(--ease) both}
-.sbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold2),var(--gold),#fff3c4);box-shadow:0 0 12px var(--gold);transition:width .35s var(--ease)}
+.sbar i{display:block;height:100%;width:0;transition:width .45s var(--ease)!important;background:linear-gradient(90deg,var(--gold2),var(--gold),#fff3c4);box-shadow:0 0 12px var(--gold);transition:width .35s var(--ease)}
 .splash .st{font-size:12px;color:#7d77a6;min-height:16px}
 .loader{display:flex;flex-direction:column;align-items:center;gap:12px;padding:40px 0;color:var(--tx3);font-size:13px}
 .loader .orb{width:64px;height:64px}
@@ -350,7 +353,7 @@ canvas.cv{width:100%;max-width:100%;border-radius:16px;border:1px solid var(--li
   <div class="wm">SÜPER <em>Aİ</em></div>
   <div class="tag2">Dijital yaşamın tek merkezi</div>
   <div class="sbar"><i id="sbar"></i></div>
-  <div class="st" id="stxt">Başlatılıyor…</div>
+  <div class="st" id="stxt">Yükleniyor…</div>
 </div>
 <div class="bgfx"><i></i><i></i><i></i></div>
 <div class="app" id="app"></div>
@@ -359,7 +362,7 @@ canvas.cv{width:100%;max-width:100%;border-radius:16px;border:1px solid var(--li
 <script>
 'use strict';
 /* ================= SÜPER Aİ · Çekirdek ================= */
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 
 /* ---------- İkonlar ---------- */
 const IC = {
@@ -547,8 +550,10 @@ const AI = {
     if (!res.ok) {
       st.err++; const m = data?.error?.message || res.statusText;
       const map = {400: 'Geçersiz istek veya API anahtarı', 401: 'Yetkisiz: anahtar geçersiz', 403: 'Erişim reddedildi: anahtar yetkisi yok', 404: 'Model bulunamadı', 429: 'Kota/limit aşıldı, biraz bekleyin', 500: 'Gemini sunucu hatası', 503: 'Gemini şu an yoğun'};
-      st.lastErr = `${res.status}: ${map[res.status] || m}`; Store.set('ai:usage', st);
-      throw new Error(`${map[res.status] || 'Hata'} (${res.status})${m ? ' — ' + m : ''}`);
+      const tr = [[/API key not valid|API_KEY_INVALID/i, 'API anahtarı geçersiz. AI Studio\'dan anahtarı yeniden kopyalayıp yapıştır (AIza… ile başlar, 39 karakter) veya yeni bir anahtar oluştur.'], [/referer|referrer/i, 'Anahtarın web sitesi kısıtlaması bu siteye izin vermiyor. Google Cloud\'da izinli adreslere https://duygusalbilal-cyber.github.io/* ekle.'], [/API has not been used|is disabled|SERVICE_DISABLED/i, 'Bu anahtarın projesinde Gemini (Generative Language) API kapalı. AI Studio\'dan yeni anahtar oluşturmak en kolay çözüm.'], [/location is not supported|User location/i, 'Gemini API bu konumdan kullanılamıyor.'], [/quota|RESOURCE_EXHAUSTED/i, 'Kota doldu. Biraz bekleyip tekrar dene.'], [/not found|is not supported for generateContent/i, 'Seçilen model bulunamadı. Model olarak gemini-2.5-flash seç.'], [/expired/i, 'API anahtarının süresi dolmuş. Yeni anahtar oluştur.']];
+      const nice = (tr.find(([re]) => re.test(m)) || [])[1] || map[res.status] || 'Bilinmeyen hata';
+      st.lastErr = `${res.status}: ${nice}`; Store.set('ai:usage', st);
+      throw new Error(`${nice} (kod ${res.status})`);
     }
     const txt = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
     st.ok++; st.tin += data?.usageMetadata?.promptTokenCount || 0; st.tout += data?.usageMetadata?.candidatesTokenCount || 0; st.last = Date.now(); st.lastErr = '';
@@ -891,7 +896,7 @@ function viewSettings(v) {
     <div class="seg" data-am style="margin-bottom:14px"><button data-k="direct" class="${c.mode !== 'proxy' ? 'on' : ''}">Cihazda anahtar</button><button data-k="proxy" class="${c.mode === 'proxy' ? 'on' : ''}">Güvenli proxy (önerilen)</button></div>
     <div data-direct style="${c.mode === 'proxy' ? 'display:none' : ''}">
       <div class="banner info">${icon('lock')}<div class="grow">Anahtar <b>kaynak koda yazılmaz</b>; yalnızca bu cihazın IndexedDB deposunda (veya sadece bu oturumda) tutulur, doğrudan Google'a HTTPS ile gönderilir ve JSON yedeğe varsayılan olarak dahil edilmez.</div></div>
-      <div class="form"><div class="fld full"><label>Gemini API anahtarı</label><div class="row" style="flex-wrap:nowrap"><input class="inp" type="password" data-key value="${esc(AI.key())}" placeholder="AIza…" autocomplete="off"><button class="ibtn" data-eye>${icon('eye')}</button></div></div>
+      <div class="form"><div class="fld full"><label>Gemini API anahtarı</label><div class="row" style="flex-wrap:nowrap"><input class="inp secret" type="text" data-key value="${esc(AI.key())}" placeholder="AIza…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore inputmode="text"><button class="ibtn" data-eye>${icon('eye')}</button></div></div>
       <div class="opt full" style="grid-column:1/-1"><div class="grow">Anahtarı cihazda hatırla<small>Kapalıysa sayfa kapanınca silinir.</small></div><label class="sw"><input type="checkbox" data-rem ${c.remember !== false ? 'checked' : ''}><i></i></label></div></div>
     </div>
     <div data-proxy style="${c.mode === 'proxy' ? '' : 'display:none'}">
@@ -935,9 +940,11 @@ function viewSettings(v) {
   // AI
   let mode = c.mode || 'direct';
   $('[data-am]', v).onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; mode = b.dataset.k; $$('[data-am] button', v).forEach(x => x.classList.toggle('on', x === b)); $('[data-direct]', v).style.display = mode === 'direct' ? '' : 'none'; $('[data-proxy]', v).style.display = mode === 'proxy' ? '' : 'none'; };
-  $('[data-eye]', v).onclick = () => { const k = $('[data-key]', v); k.type = k.type === 'password' ? 'text' : 'password'; };
+  $('[data-eye]', v).onclick = () => $('[data-key]', v).classList.toggle('secret');
   const saveAI = () => {
-    const rem = $('[data-rem]', v).checked; const key = $('[data-key]', v).value.trim(); const cm = $('[data-cmodel]', v).value.trim();
+    const rem = $('[data-rem]', v).checked; const key = $('[data-key]', v).value.replace(/[\s"'`]/g, ''); const cm = $('[data-cmodel]', v).value.trim();
+    $('[data-key]', v).value = key;
+    if (mode === 'direct' && key && !/^AIza[0-9A-Za-z_\-]{35}$/.test(key)) { $('[data-ares]', v).innerHTML = `<div class="banner" style="margin-top:14px">${icon('info')}<div class="grow"><b>Anahtar biçimi hatalı görünüyor.</b> Gemini anahtarı <b>AIza</b> ile başlar ve tam <b>39 karakterdir</b> (seninki ${key.length} karakter). AI Studio'da anahtarın yanındaki <b>kopyala</b> simgesine basıp tamamını yapıştır.</div></div>`; return false; }
     const proxy = $('[data-proxyurl]', v).value.trim();
     if (proxy && !/^https:\/\//.test(proxy)) { toast('Proxy adresi https:// ile başlamalı'); return false; }
     AI.sessionKey = rem ? '' : key;
@@ -1081,7 +1088,7 @@ const Speech = {
 /* ---------- PIN yardımcıları ---------- */
 async function sha(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 function pinPrompt(title, sub, cb) {
-  dialog(`<h2>${esc(title)}</h2><p class="dim">${esc(sub)}</p><input class="inp" type="password" inputmode="numeric" maxlength="8" data-pin placeholder="••••" style="text-align:center;font-size:24px;letter-spacing:8px"><div class="row end" style="margin-top:16px"><button class="btn" data-c>Vazgeç</button><button class="btn p" data-o>Tamam</button></div>`, {
+  dialog(`<h2>${esc(title)}</h2><p class="dim">${esc(sub)}</p><input class="inp secret" type="text" inputmode="numeric" autocomplete="off" maxlength="8" data-pin placeholder="••••" style="text-align:center;font-size:24px;letter-spacing:8px"><div class="row end" style="margin-top:16px"><button class="btn" data-c>Vazgeç</button><button class="btn p" data-o>Tamam</button></div>`, {
     onMount(d, close) { const i = $('[data-pin]', d); setTimeout(() => i.focus(), 50); const ok = () => { close(); cb(i.value); }; $('[data-o]', d).onclick = ok; $('[data-c]', d).onclick = close; i.onkeydown = e => e.key === 'Enter' && ok(); }
   });
 }
@@ -2138,7 +2145,7 @@ feat('sec', 'sc-backup', 'Yedekle & Geri Yükle', 'Tüm verilerini JSON olarak d
 }}, {keys: ['lastBackup'], icon: 'download'});
 const Lock = {
   on: () => !!Store.get('lock:hash'),
-  async show() { return new Promise(res => { const d = document.createElement('div'); d.className = 'lock'; d.innerHTML = `<div class="card"><img src="icons/logo-256.webp" alt="" style="width:90px;height:90px;border-radius:50%;box-shadow:0 0 30px -4px var(--a1)"><h2 class="wm" style="margin:14px 0 4px">SÜPER <em>Aİ</em></h2><p class="dim">PIN kodunu gir</p><input class="inp" type="password" inputmode="numeric" maxlength="8" style="text-align:center;font-size:26px;letter-spacing:10px"><button class="btn p" style="width:100%;margin-top:12px">Kilidi aç</button><p class="note" data-e></p></div>`; document.body.appendChild(d); const i = $('input', d); setTimeout(() => i.focus(), 100);
+  async show() { return new Promise(res => { const d = document.createElement('div'); d.className = 'lock'; d.innerHTML = `<div class="card"><img src="icons/logo-256.webp" alt="" style="width:90px;height:90px;border-radius:50%;box-shadow:0 0 30px -4px var(--a1)"><h2 class="wm" style="margin:14px 0 4px">SÜPER <em>Aİ</em></h2><p class="dim">PIN kodunu gir</p><input class="inp secret" type="text" inputmode="numeric" autocomplete="off" maxlength="8" style="text-align:center;font-size:26px;letter-spacing:10px"><button class="btn p" style="width:100%;margin-top:12px">Kilidi aç</button><p class="note" data-e></p></div>`; document.body.appendChild(d); const i = $('input', d); setTimeout(() => i.focus(), 100);
     const ok = async () => { if (await sha('lock:' + i.value) === Store.get('lock:hash')) { d.remove(); logAct('Uygulama kilidi açıldı'); res(); } else { $('[data-e]', d).textContent = 'Yanlış PIN'; i.value = ''; navigator.vibrate?.(200); } }; $('button', d).onclick = ok; i.onkeydown = e => e.key === 'Enter' && ok(); }); }
 };
 feat('sec', 'sc-lock', 'Uygulama Kilidi', 'Açılışta PIN iste; otomatik kilit süresi', 'custom', {render(box) {
@@ -2412,14 +2419,18 @@ feat('hobby', 'hb-ai', 'Usta & Hobi Danışmanı', 'Araba arızası, tamir, alet
     prog(75, `${FEATURES.length} özellik hazırlanıyor…`);
     window.addEventListener('hashchange', router);
     router();
-    prog(100, 'Hazır 👑');
+    prog(90, 'Ana ekran hazırlanıyor…');
   } catch (e) {
     console.warn(e);
     if (stx) stx.textContent = 'Başlatma hatası: ' + e.message;
     return;
   }
   const hide = () => { if (!sp) return; sp.classList.add('out'); setTimeout(() => sp.remove(), 650); };
-  if (showSplash) setTimeout(hide, Math.max(0, 1400 - (Date.now() - t0))); else hide();
+  if (showSplash) {
+    const name = Store.get('profile', {}).name;
+    const wait = Math.max(0, 1100 - (Date.now() - t0));
+    setTimeout(() => { prog(100, name ? `Hoş geldin, ${name} 👑` : 'Hoş geldin 👑'); setTimeout(hide, 600); }, wait);
+  } else hide();
   sessionStorage.setItem('sa-booted', '1');
   if (Lock.on()) await Lock.show();
 

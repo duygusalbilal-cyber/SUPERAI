@@ -1,5 +1,5 @@
 /* SÜPER Aİ — Service Worker (çevrimdışı çalışma) */
-const CACHE = 'superai-v1.0.0';
+const CACHE = 'superai-v1.0.1';
 const CORE = ['./', './index.html', './manifest.json', './icons/logo.webp', './icons/logo-256.webp', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png'];
 
 self.addEventListener('install', e => {
