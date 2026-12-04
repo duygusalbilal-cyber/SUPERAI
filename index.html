@@ -389,6 +389,15 @@ canvas.cv{width:100%;max-width:100%;border-radius:16px;border:1px solid var(--li
 .bdg.pro{background:linear-gradient(90deg,var(--gold2),var(--gold));color:#2a1a00}
 @media (max-width:820px){.hero .hlogo{width:170px;height:170px;right:-40px;bottom:-50px}}
 
+/* Klavye açıkken (mobil) */
+body.kb .tabbar{display:none}
+body.kb .main{padding-bottom:16px}
+body.kb .chatcard{position:fixed;z-index:60;left:8px;right:8px;top:8px;display:flex;flex-direction:column;margin:0;padding:12px;background:var(--solid);box-shadow:0 10px 40px rgba(0,0,0,.5)}
+body.kb .chatcard .msgs{flex:1;max-height:none;min-height:0}
+body.kb .chatcard .compose{margin-top:8px}
+body.kb .chatcard .kb-close{display:flex}
+.kb-close{display:none}
+
 </style>
 </head>
 <body>
@@ -422,7 +431,7 @@ canvas.cv{width:100%;max-width:100%;border-radius:16px;border:1px solid var(--li
 <script>
 'use strict';
 /* ================= SÜPER Aİ · Çekirdek ================= */
-const VERSION = '1.2.1';
+const VERSION = '1.2.2';
 
 /* ---------- İkonlar ---------- */
 const IC = {
@@ -722,6 +731,24 @@ function formDialog(title, fields, vals, onSave) {
     }
   });
 }
+
+/* ---------- Mobil klavye: sohbeti görünür alana sabitle ---------- */
+const KB = {
+  init() {
+    const vv = window.visualViewport;
+    const isField = el => el && el.matches && el.matches('input:not([type=checkbox]):not([type=range]):not([type=color]):not([type=file]),textarea');
+    document.addEventListener('focusin', e => { if (isField(e.target) && innerWidth <= 820) { document.body.classList.add('kb'); this.fit(); setTimeout(() => this.fit(), 120); setTimeout(() => this.fit(), 450); } });
+    document.addEventListener('focusout', () => setTimeout(() => { if (!isField(document.activeElement)) { document.body.classList.remove('kb'); this.fit(); } }, 120));
+    if (vv) { vv.addEventListener('resize', () => this.fit()); vv.addEventListener('scroll', () => this.fit()); }
+  },
+  fit() {
+    const card = $('#view .chatcard'); if (!card) return;
+    if (!document.body.classList.contains('kb')) { card.style.top = card.style.height = ''; return; }
+    const vv = window.visualViewport; const top = vv ? vv.offsetTop : 0, h = vv ? vv.height : innerHeight;
+    card.style.top = (top + 8) + 'px'; card.style.height = Math.max(160, h - 16) + 'px';
+    const m = $('.msgs', card); if (m) m.scrollTop = m.scrollHeight;
+  }
+};
 
 /* ---------- Kabuk ---------- */
 const App = {cleanup: [], route: '', installEvt: null};
@@ -1269,8 +1296,8 @@ feat('ai', 'ai-chat', 'Süper Sohbet', 'Gemini ile sohbet et; konuşmalar cihaz�
     chats = Store.get('ai:chats', []); const ch = chats.find(c => c.id === cur);
     box.innerHTML = `${AI.ready() ? '' : `<div class="banner">${icon('sparkles')}<div class="grow"><b>Gemini bağlı değil.</b> Sohbet için Ayarlar'dan anahtar veya proxy ekle.</div><a class="btn sm" href="#/settings">Bağlan</a></div>`}
     <div class="row" style="margin-bottom:12px"><select class="inp" style="flex:1;min-width:160px" data-sel>${chats.map(c => `<option value="${c.id}" ${c.id === cur ? 'selected' : ''}>${esc(c.title)}</option>`).join('') || '<option>Yeni sohbet</option>'}</select><button class="btn sm" data-new>${icon('plus')}Yeni</button>${ch ? `<button class="btn sm d" data-del>${icon('trash')}</button>` : ''}</div>
-    <div class="card"><div class="msgs" data-m>${ch?.msgs.length ? ch.msgs.map(m => `<div class="msg ${m.role}">${m.role === 'bot' ? md(m.text) : esc(m.text)}<small>${fmtDT(m.t)}</small></div>`).join('') : `<div class="empty" style="margin:auto">👑 Merhaba! Bana her şeyi sorabilirsin.<div class="chips" style="justify-content:center">${['Bugün için motivasyon ver', 'Bana 3 akşam yemeği öner', 'Python nedir, basitçe anlat'].map(s => `<span class="chip" data-sug>${s}</span>`).join('')}</div></div>`}</div>
-    <div class="compose"><textarea class="inp" rows="1" style="min-height:46px" data-in placeholder="Mesaj yaz…" ${AI.ready() ? '' : 'disabled'}></textarea><button class="btn p" data-send ${AI.ready() ? '' : 'disabled'}>${icon('send')}</button></div></div>`;
+    <div class="card chatcard"><div class="row kb-close" style="justify-content:space-between;margin-bottom:6px"><b style="font-size:14px">${esc(ch?.title || 'Süper Sohbet')}</b><button class="xb" onclick="document.activeElement.blur()" aria-label="Klavyeyi kapat">${icon('down')}</button></div><div class="msgs" data-m>${ch?.msgs.length ? ch.msgs.map(m => `<div class="msg ${m.role}">${m.role === 'bot' ? md(m.text) : esc(m.text)}<small>${fmtDT(m.t)}</small></div>`).join('') : `<div class="empty" style="margin:auto">👑 Merhaba! Bana her şeyi sorabilirsin.<div class="chips" style="justify-content:center">${['Bugün için motivasyon ver', 'Bana 3 akşam yemeği öner', 'Python nedir, basitçe anlat'].map(s => `<span class="chip" data-sug>${s}</span>`).join('')}</div></div>`}</div>
+    <div class="compose"><textarea class="inp" rows="1" style="min-height:46px;max-height:120px" data-in placeholder="Mesaj yaz…" autocomplete="off" autocorrect="on" enterkeyhint="send" ${AI.ready() ? '' : 'disabled'}></textarea><button class="btn p" data-send ${AI.ready() ? '' : 'disabled'}>${icon('send')}</button></div></div>`;
     const m = $('[data-m]', box); m.scrollTop = m.scrollHeight;
     $('[data-sel]', box).onchange = e => { cur = e.target.value; draw(); };
     $('[data-new]', box).onclick = () => { cur = null; draw(); };
@@ -1284,12 +1311,12 @@ feat('ai', 'ai-chat', 'Süper Sohbet', 'Gemini ile sohbet et; konuşmalar cihaz�
     const inp = $('[data-in]', box); const t = inp.value.trim(); if (!t) return;
     chats = Store.get('ai:chats', []); let ch = chats.find(c => c.id === cur);
     if (!ch) { ch = {id: uid(), title: t.slice(0, 40), msgs: []}; chats.unshift(ch); cur = ch.id; }
-    ch.msgs.push({role: 'me', text: t, t: Date.now()}); Store.set('ai:chats', chats); draw();
+    ch.msgs.push({role: 'me', text: t, t: Date.now()}); Store.set('ai:chats', chats); const kb0 = document.body.classList.contains('kb'); draw(); if (kb0) $('[data-in]', box)?.focus(); KB.fit();
     const m = $('[data-m]', box); m.insertAdjacentHTML('beforeend', '<div class="msg bot" data-typ><span class="typing"><i></i><i></i><i></i></span></div>'); m.scrollTop = m.scrollHeight;
     $('[data-send]', box).disabled = true;
     try { const r = await AI.generate(t, {system: SYS, history: ch.msgs.slice(-21, -1).map(x => ({role: x.role, text: x.text}))}); ch.msgs.push({role: 'bot', text: r, t: Date.now()}); }
     catch (e) { ch.msgs.push({role: 'bot', text: '⚠️ ' + e.message, t: Date.now()}); }
-    Store.set('ai:chats', chats); if (location.hash === '#/f/ai-chat') draw();
+    Store.set('ai:chats', chats); if (location.hash === '#/f/ai-chat') { const kb = document.body.classList.contains('kb'); draw(); if (kb) $('[data-in]', box)?.focus(); KB.fit(); }
   }
   draw();
 }}, {ai: true, keys: ['ai:chats'], kw: 'chat sohbet gemini asistan'});
@@ -1471,7 +1498,7 @@ feat('msg', 'ms-chat', 'Sohbetler', 'Kişi bazlı mesaj geçmişi (yerel sohbet 
   let cur = null;
   const draw = () => { const convs = Store.get('convs', []); const c = convs.find(x => x.id === cur);
     if (!c) { box.innerHTML = `<div class="row" style="margin-bottom:12px"><input class="inp" data-nm placeholder="Yeni sohbet: kişi adı" style="flex:1"><button class="btn p" data-new>${icon('plus')}Başlat</button></div><div class="list">${convs.map(x => `<div class="item" data-open="${x.id}" style="cursor:pointer"><div class="logo" style="width:42px;height:42px;border-radius:50%">${esc(x.name[0])}</div><div class="grow"><b>${esc(x.name)}</b><div class="sub">${esc(x.msgs.at(-1)?.text || 'Henüz mesaj yok')}</div></div><span class="dim">${x.msgs.length ? fmtDT(x.msgs.at(-1).t) : ''}</span></div>`).join('') || '<div class="empty">Sohbet yok.</div>'}</div>`; return; }
-    box.innerHTML = `<div class="card"><div class="row" style="margin-bottom:10px"><button class="xb" data-bk>${icon('back')}</button><b style="flex:1">${esc(c.name)}</b><button class="xb" data-dc>${icon('trash')}</button></div><div class="msgs" data-m>${c.msgs.map(m => `<div class="msg ${m.me ? 'me' : 'bot'}">${esc(m.text)}<small>${fmtDT(m.t)}</small></div>`).join('') || '<div class="empty" style="margin:auto">Mesaj yaz. "Karşı taraf olarak" seçeneğiyle iki taraflı not tutabilirsin.</div>'}</div>
+    box.innerHTML = `<div class="card chatcard"><div class="row" style="margin-bottom:10px"><button class="xb" data-bk>${icon('back')}</button><b style="flex:1">${esc(c.name)}</b><button class="xb" data-dc>${icon('trash')}</button></div><div class="msgs" data-m>${c.msgs.map(m => `<div class="msg ${m.me ? 'me' : 'bot'}">${esc(m.text)}<small>${fmtDT(m.t)}</small></div>`).join('') || '<div class="empty" style="margin:auto">Mesaj yaz. "Karşı taraf olarak" seçeneğiyle iki taraflı not tutabilirsin.</div>'}</div>
     <div class="compose"><input class="inp" data-in placeholder="Mesaj…"><button class="btn" data-them title="Karşı taraf olarak ekle">↩︎</button><button class="btn p" data-snd>${icon('send')}</button></div></div>`;
     const m = $('[data-m]', box); m.scrollTop = m.scrollHeight; $('[data-in]', box).onkeydown = e => e.key === 'Enter' && add(true); };
   const add = me => { const i = $('[data-in]', box); if (!i.value.trim()) return; const convs = Store.get('convs', []); convs.find(x => x.id === cur).msgs.push({text: i.value.trim(), me, t: Date.now()}); Store.set('convs', convs); draw(); $('[data-in]', box).focus(); };
@@ -1485,7 +1512,7 @@ feat('msg', 'ms-chat', 'Sohbetler', 'Kişi bazlı mesaj geçmişi (yerel sohbet 
 }}, {demo: true, keys: ['convs']});
 feat('msg', 'ms-self', 'Kendime Notlar', 'Kendine mesaj at: link, fikir, hatırlatma', 'custom', {render(box) {
   const draw = () => { const a = Store.get('selfmsg', []);
-    box.innerHTML = `<div class="card"><div class="msgs" data-m>${a.map((m, i) => `<div class="msg me" data-i="${i}">${esc(m.text).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" style="text-decoration:underline">$1</a>')}<small>${fmtDT(m.t)} · <span data-x="${i}" style="cursor:pointer">sil</span> · <span data-c="${i}" style="cursor:pointer">kopyala</span></small></div>`).join('') || '<div class="empty" style="margin:auto">Kendine not, link veya fikir gönder.</div>'}</div><div class="compose"><input class="inp" data-in placeholder="Kendine yaz…"><button class="btn p" data-s>${icon('send')}</button></div></div>`;
+    box.innerHTML = `<div class="card chatcard"><div class="row kb-close" style="justify-content:flex-end"><button class="xb" onclick="document.activeElement.blur()">${icon('down')}</button></div><div class="msgs" data-m>${a.map((m, i) => `<div class="msg me" data-i="${i}">${esc(m.text).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" style="text-decoration:underline">$1</a>')}<small>${fmtDT(m.t)} · <span data-x="${i}" style="cursor:pointer">sil</span> · <span data-c="${i}" style="cursor:pointer">kopyala</span></small></div>`).join('') || '<div class="empty" style="margin:auto">Kendine not, link veya fikir gönder.</div>'}</div><div class="compose"><input class="inp" data-in placeholder="Kendine yaz…"><button class="btn p" data-s>${icon('send')}</button></div></div>`;
     const m = $('[data-m]', box); m.scrollTop = m.scrollHeight; $('[data-in]', box).onkeydown = e => e.key === 'Enter' && send(); };
   const send = () => { const i = $('[data-in]', box); if (!i.value.trim()) return; Store.set('selfmsg', [...Store.get('selfmsg', []), {text: i.value.trim(), t: Date.now()}]); draw(); $('[data-in]', box).focus(); };
   box.onclick = e => { const a = Store.get('selfmsg', []); if (e.target.closest('[data-s]')) send(); const x = e.target.closest('[data-x]'); if (x) { a.splice(+x.dataset.x, 1); Store.set('selfmsg', a); draw(); } const c = e.target.closest('[data-c]'); if (c) copyText(a[+c.dataset.c].text); };
@@ -2603,6 +2630,7 @@ const Intro = {
   window.addEventListener('online', () => toast('🟢 Tekrar çevrimiçisin'));
   window.addEventListener('offline', () => toast('📴 Çevrimdışı mod: yerel özellikler çalışmaya devam ediyor'));
   Reminders.start();
+  KB.init();
 })();
 
 </script>
