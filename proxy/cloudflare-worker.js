@@ -31,7 +31,12 @@ export default {
 
     let body;
     try { body = await request.json(); } catch { return json({error: {message: 'Geçersiz JSON'}}, 400, cors); }
-    const model = ALLOWED_MODELS.test(body.model || '') ? body.model : 'gemini-2.5-flash';
+    if (body.list) { // uygulama erişilebilir modelleri soruyor
+      const l = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', {headers: {'x-goog-api-key': env.GEMINI_API_KEY}});
+      return new Response(await l.text(), {status: l.status, headers: {...cors, 'Content-Type': 'application/json'}});
+    }
+    if (!ALLOWED_MODELS.test(body.model || '')) return json({error: {message: 'Geçersiz model adı'}}, 400, cors);
+    const model = body.model;
     const payload = {contents: body.contents, generationConfig: body.generationConfig, systemInstruction: body.systemInstruction};
     if (JSON.stringify(payload).length > 200000) return json({error: {message: 'İstek çok büyük'}}, 413, cors);
 
