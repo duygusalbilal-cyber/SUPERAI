@@ -422,7 +422,7 @@ canvas.cv{width:100%;max-width:100%;border-radius:16px;border:1px solid var(--li
 <script>
 'use strict';
 /* ================= SÜPER Aİ · Çekirdek ================= */
-const VERSION = '1.2.0';
+const VERSION = '1.2.1';
 
 /* ---------- İkonlar ---------- */
 const IC = {
@@ -619,9 +619,24 @@ const AI = {
   stats() { return Store.get('ai:usage', {req: 0, ok: 0, err: 0, tin: 0, tout: 0, last: null, lastErr: ''}); },
   async generate(prompt, opts = {}, _retry) {
     if (!this.ready()) throw new Error('Gemini bağlantısı yapılandırılmadı. Ayarlar → Yapay Zekâ bölümünden bağlanın.');
-    const {system, history = [], temp = 0.8} = opts;
     const c = {...this.cfg()};
     try { c.model = await this.resolveModel(_retry); } catch (e) { if (c.model === 'auto') c.model = 'gemini-3.5-flash'; }
+    // Otomatik modda: son çalışan model (6 saat) öne alınır; yoğunluk/hata olursa sıradaki modellere geçilir
+    let queue = [c.model];
+    if (this.cfg().model === 'auto' || _retry) {
+      const list = (Store.get('ai:models', {list: []}).list || []).map(m => m.id).filter(id => !/pro/.test(id));
+      const good = Store.get('ai:good', null);
+      queue = [...new Set([...(good && Date.now() - good.t < 216e5 && list.includes(good.id) ? [good.id] : []), c.model, ...list])].slice(0, 4);
+    }
+    let lastErr;
+    for (let i = 0; i < queue.length; i++) {
+      try { const r = await this._call(prompt, opts, {...c, model: queue[i]}, _retry); if (queue.length > 1) Store.set('ai:good', {id: queue[i], t: Date.now()}); return r; }
+      catch (e) { lastErr = e; if (!/^(429|500|503|504)$/.test(String(e.status)) || i === queue.length - 1) throw e; await sleep(e.status === 429 ? 1200 : 600); }
+    }
+    throw lastErr;
+  },
+  async _call(prompt, opts, c, _retry) {
+    const {system, history = [], temp = 0.8} = opts;
     this.lastModel = c.model;
     const st = this.stats(); st.req++;
     const contents = [...history.map(h => ({role: h.role === 'me' ? 'user' : 'model', parts: [{text: h.text}]})), {role: 'user', parts: [{text: prompt}]}];
@@ -650,11 +665,11 @@ const AI = {
     }
     if (!res.ok) {
       st.err++; const m = data?.error?.message || res.statusText;
-      const map = {400: 'Geçersiz istek veya API anahtarı', 401: 'Yetkisiz: anahtar geçersiz', 403: 'Erişim reddedildi: anahtar yetkisi yok', 404: 'Model bulunamadı', 429: 'Kota/limit aşıldı, biraz bekleyin', 500: 'Gemini sunucu hatası', 503: 'Gemini şu an yoğun'};
+      const map = {400: 'Geçersiz istek veya API anahtarı', 401: 'Yetkisiz: anahtar geçersiz', 403: 'Erişim reddedildi: anahtar yetkisi yok', 404: 'Model bulunamadı', 429: 'Kota/limit aşıldı, biraz bekleyin', 500: 'Gemini sunucu hatası', 503: 'Gemini modelleri şu an çok yoğun (Google kaynaklı, geçici). Birkaç dakika sonra tekrar dene', 504: 'Gemini zamanında yanıt vermedi'};
       const tr = [[/ACCESS_TOKEN_TYPE_UNSUPPORTED/i, 'Google bu anahtar türünü bu istekte kabul etmedi. AI Studio\'da yeni bir anahtar oluşturup tekrar dene; sürerse Güvenli proxy yöntemini kullan.'], [/API key not valid|API_KEY_INVALID/i, 'API anahtarı geçersiz. AI Studio\'da anahtarın yanındaki kopyala simgesiyle tamamını yeniden yapıştır veya yeni bir anahtar oluştur.'], [/referer|referrer/i, 'Anahtarın web sitesi kısıtlaması bu siteye izin vermiyor. Google Cloud\'da izinli adreslere https://duygusalbilal-cyber.github.io/* ekle.'], [/API has not been used|is disabled|SERVICE_DISABLED/i, 'Bu anahtarın projesinde Gemini (Generative Language) API kapalı. AI Studio\'dan yeni anahtar oluşturmak en kolay çözüm.'], [/location is not supported|User location/i, 'Gemini API bu konumdan kullanılamıyor.'], [/quota|RESOURCE_EXHAUSTED/i, 'Kota doldu. Biraz bekleyip tekrar dene.'], [/not found|is not supported for generateContent/i, 'Seçilen model bulunamadı. Model olarak gemini-2.5-flash seç.'], [/expired/i, 'API anahtarının süresi dolmuş. Yeni anahtar oluştur.']];
       const nice = (tr.find(([re]) => re.test(m)) || [])[1] || map[res.status] || 'Bilinmeyen hata';
       st.lastErr = `${res.status}: ${nice}`; Store.set('ai:usage', st);
-      const e = new Error(`${nice} (kod ${res.status})`); e.raw = m; throw e;
+      const e = new Error(`${nice} (kod ${res.status})`); e.raw = m; e.status = res.status; throw e;
     }
     const txt = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
     st.ok++; st.tin += data?.usageMetadata?.promptTokenCount || 0; st.tout += data?.usageMetadata?.candidatesTokenCount || 0; st.last = Date.now(); st.lastErr = '';
@@ -1058,7 +1073,7 @@ function viewSettings(v) {
     out.innerHTML = `<div class="loader"><div class="orb"><img src="icons/logo-256.webp" alt=""></div>Gemini'ye bağlanılıyor…</div>`;
     const t0 = performance.now();
     try { const r = await AI.generate('Sadece "SÜPER Aİ bağlantısı başarılı" yaz.', {temp: 0}); out.innerHTML = `<div class="result"><b style="color:var(--ok)">✓ Bağlantı başarılı</b> · ${Math.round(performance.now() - t0)} ms · model: <b>${esc(AI.lastModel || '')}</b><div class="out" style="margin-top:6px">${esc(r)}</div></div>`; setTimeout(() => location.hash === '#/settings' && router(), 2500); }
-    catch (err) { out.innerHTML = `<div class="banner" style="margin-top:14px">${icon('info')}<div class="grow"><b>Bağlantı başarısız:</b> ${esc(err.message)}${AI.lastModel ? `<div class="dim" style="margin-top:4px">Model: ${esc(AI.lastModel)}</div>` : ''}${err.raw ? `<div class="dim" style="margin-top:4px;overflow-wrap:anywhere">Google: ${esc(err.raw)}</div>` : ''}</div></div>`; }
+    catch (err) { out.innerHTML = `<div class="banner" style="margin-top:14px">${icon('info')}<div class="grow"><b>Bağlantı başarısız:</b> ${esc(err.message)}${AI.lastModel ? `<div class="dim" style="margin-top:4px">Model: ${esc(AI.lastModel)}</div>` : ''}${err.raw ? `<div class="dim" style="margin-top:4px;overflow-wrap:anywhere">Google: ${esc(err.raw)}</div>` : ''}</div></div>`; const sel = $('[data-model]', v); if (sel && AI.cfg().model === 'auto') sel.value = 'auto'; }
     b.disabled = false;
   };
   $('[data-mlist]', v).onclick = async e => {
