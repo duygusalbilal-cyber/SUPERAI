@@ -16,8 +16,8 @@ const ALLOWED_MODELS = /^gemini-[\w.\-]+$/;
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
-    const allowed = (env.ALLOWED_ORIGIN || '').split(',').map(s => s.trim()).filter(Boolean);
-    const ok = allowed.length === 0 || allowed.includes(origin);
+    const allowed = (env.ALLOWED_ORIGIN || 'https://duygusalbilal-cyber.github.io').split(',').map(s => s.trim()).filter(Boolean);
+    const ok = allowed.includes('*') || allowed.includes(origin);
     const cors = {
       'Access-Control-Allow-Origin': ok ? (origin || '*') : 'null',
       'Access-Control-Allow-Methods': 'POST, OPTIONS',
